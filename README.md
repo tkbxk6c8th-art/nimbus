@@ -2,9 +2,11 @@
 
 Nimbus is a small macOS desktop app based on the supplied night-glass interface. Its macro recorder captures keys and clicks only inside the app window; playback is visual and does not control other applications.
 
+The **Delete files** tab permanently deletes regular files dropped into it, after a native confirmation for each batch. It skips folders and symbolic links. The **Uninstall app** button moves Nimbus to the Trash and permanently erases Nimbus app data after a separate confirmation.
+
 ## Install on macOS
 
-Build and install from source on the Mac. For Apple Silicon:
+Requires Node.js 22 or later. Build and install from source on the Mac. For Apple Silicon:
 
 ```sh
 git clone https://github.com/tkbxk6c8th-art/nimbus.git && cd nimbus && npm ci && npm run dist -- --arm64 && ditto -xk release/Nimbus-1.0.0-arm64.zip /tmp && mkdir -p "$HOME/Applications" && ditto /tmp/Nimbus.app "$HOME/Applications/Nimbus.app" && open "$HOME/Applications/Nimbus.app"

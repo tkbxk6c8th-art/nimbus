@@ -6,6 +6,9 @@ type EventRow = { t: number; kind: "down" | "up" | "click"; key: string };
 type Macro = { id: string; name: string; events: EventRow[] };
 type Turn = { role: "user" | "assistant"; content: string };
 type Limit = "none" | "medium" | "high";
+type DeleteResult = { name: string; ok: boolean; error?: string };
+type DeleteResponse = { cancelled?: boolean; error?: string; results: DeleteResult[] };
+type UninstallResponse = { ok: boolean; cancelled?: boolean; error?: string };
 type Data = {
   macros: Macro[];
   aiCode: string;
@@ -13,6 +16,15 @@ type Data = {
   aiUsed: number;
   messages: Turn[];
 };
+
+declare global {
+  interface Window {
+    nimbusDesktop: {
+      onDeleteResult: (callback: (result: DeleteResponse) => void) => () => void;
+      uninstall: () => Promise<UninstallResponse>;
+    };
+  }
+}
 
 const emptyMacro = (): Macro => ({ id: crypto.randomUUID(), name: "Macro", events: [] });
 
@@ -34,7 +46,7 @@ function loadData(): Data {
 
 export function App() {
   const [data, setData] = useState<Data>(loadData);
-  const [section, setSection] = useState<"macro" | "nimbus" | "settings">("macro");
+  const [section, setSection] = useState<"macro" | "nimbus" | "settings" | "files">("macro");
   const [activeId, setActiveId] = useState(data.macros[0]?.id ?? "");
   const [recording, setRecording] = useState(false);
   const [playing, setPlaying] = useState(false);
@@ -43,6 +55,7 @@ export function App() {
   const [elapsed, setElapsed] = useState(0);
   const [draft, setDraft] = useState("");
   const [notice, setNotice] = useState("");
+  const [uninstallNotice, setUninstallNotice] = useState("");
   const eventsRef = useRef<EventRow[]>([]);
   const startRef = useRef(0);
   const playRef = useRef(0);
@@ -149,9 +162,25 @@ export function App() {
     }
   }
 
-  const menu: Array<["macro" | "nimbus" | "settings", string]> = [
+  async function uninstall() {
+    setUninstallNotice("");
+    if (!window.nimbusDesktop) {
+      setUninstallNotice("Uninstall is available only in the installed desktop app.");
+      return;
+    }
+    try {
+      const result = await window.nimbusDesktop.uninstall();
+      if (result.cancelled) return;
+      if (!result.ok) setUninstallNotice(result.error ?? "Nimbus could not be uninstalled.");
+    } catch (error) {
+      setUninstallNotice(error instanceof Error ? error.message : "Nimbus could not be uninstalled.");
+    }
+  }
+
+  const menu: Array<["macro" | "nimbus" | "settings" | "files", string]> = [
     ["macro", "⌨  Macro"],
     ["nimbus", "✦  Nimbus"],
+    ["files", "▱  Delete files"],
     ...(unlocked ? [["settings", "⚙  Settings"] as ["settings", string]] : [])
   ];
 
@@ -165,9 +194,13 @@ export function App() {
       <div className="workspace">
         <nav aria-label="App menu">
           {menu.map(([id, label]) => <button key={id} className={section === id ? "selected" : ""} onClick={() => setSection(id)}>{label}</button>)}
+          <button className="nav-uninstall" onClick={() => void uninstall()}>Uninstall app</button>
+          {uninstallNotice && <p className="nav-error" role="status">{uninstallNotice}</p>}
         </nav>
         <section className="pane">
-          {section === "macro" ? (
+          {section === "files" ? (
+            <FileCleanupPane />
+          ) : section === "macro" ? (
             <>
               <p className="eyebrow">Macro</p>
               <h1>Record the inputs.</h1>
@@ -225,5 +258,92 @@ export function App() {
         </section>
       </div>
     </main>
+  );
+}
+
+function FileCleanupPane() {
+  const [dragging, setDragging] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [status, setStatus] = useState("");
+  const [results, setResults] = useState<DeleteResult[]>([]);
+
+  useEffect(() => {
+    if (!window.nimbusDesktop) return;
+    return window.nimbusDesktop.onDeleteResult((response) => {
+      setBusy(false);
+      if (response.error) {
+        setStatus(response.error);
+        return;
+      }
+      setResults(response.results);
+      if (response.cancelled) {
+        setStatus("Cancelled. No files were deleted.");
+      } else {
+        const deleted = response.results.filter((result) => result.ok).length;
+        const skipped = response.results.length - deleted;
+        setStatus(`${deleted} file${deleted === 1 ? "" : "s"} deleted permanently${skipped ? `; ${skipped} skipped or failed` : ""}.`);
+      }
+    });
+  }, []);
+
+  function markPending(files: FileList | File[]) {
+    if (files.length === 0 || busy) return;
+    if (!window.nimbusDesktop) {
+      setStatus("File deletion is available in the installed desktop app.");
+      return;
+    }
+    setBusy(true);
+    setStatus("Review the system confirmation dialog before any files are deleted.");
+    setResults([]);
+  }
+
+  return (
+    <div>
+      <p className="eyebrow">File cleanup</p>
+      <h1>Delete files.</h1>
+      <p className="muted">Drop up to 50 files here. Nimbus asks before permanently deleting each batch. Folders and symbolic links are skipped.</p>
+      <label
+        className={`dropzone ${dragging ? "dragging" : ""} ${busy ? "busy" : ""}`}
+        htmlFor="files-to-delete"
+        data-file-dropzone
+        onDragEnter={(event) => { event.preventDefault(); setDragging(true); }}
+        onDragOver={(event) => event.preventDefault()}
+        onDragLeave={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDragging(false);
+        }}
+        onDrop={(event) => {
+          event.preventDefault();
+          setDragging(false);
+          markPending(event.dataTransfer.files);
+        }}
+      >
+        <input
+          id="files-to-delete"
+          className="file-picker"
+          type="file"
+          multiple
+          disabled={busy}
+          onChange={(event) => {
+            markPending(event.currentTarget.files ?? []);
+            event.currentTarget.value = "";
+          }}
+        />
+        <span className="drop-icon" aria-hidden="true">↓</span>
+        <strong>{busy ? "Waiting for confirmation…" : dragging ? "Release to review files" : "Drop files to delete"}</strong>
+        <span className="muted">or click to choose files</span>
+      </label>
+      <p className="cleanup-warning">Permanent deletion cannot be undone. Nimbus does not delete folders.</p>
+      {status && <p className="cleanup-status" role="status">{status}</p>}
+      {results.length > 0 && (
+        <ul className="cleanup-results">
+          {results.map((result, index) => (
+            <li key={`${result.name}-${index}`} className={result.ok ? "deleted" : "failed"}>
+              <span>{result.name}</span>
+              <span>{result.ok ? "Deleted" : result.error}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }
