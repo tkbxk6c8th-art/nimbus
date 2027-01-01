@@ -2,15 +2,17 @@
 
 Nimbus is a small macOS desktop app based on the supplied night-glass interface. Its macro recorder captures keys and clicks only inside the app window; playback is visual and does not control other applications.
 
-## Install
+## Install on macOS
 
-For Apple Silicon Macs:
+Build and install from source on the Mac. For Apple Silicon:
 
 ```sh
-curl -fL https://github.com/tkbxk6c8th-art/nimbus/releases/latest/download/Nimbus-mac-arm64.zip -o /tmp/Nimbus-mac.zip && ditto -xk /tmp/Nimbus-mac.zip /tmp && mkdir -p "$HOME/Applications" && ditto /tmp/Nimbus.app "$HOME/Applications/Nimbus.app" && open "$HOME/Applications/Nimbus.app"
+git clone https://github.com/tkbxk6c8th-art/nimbus.git && cd nimbus && npm ci && npm run dist -- --arm64 && ditto -xk release/Nimbus-1.0.0-arm64.zip /tmp && mkdir -p "$HOME/Applications" && ditto /tmp/Nimbus.app "$HOME/Applications/Nimbus.app" && open "$HOME/Applications/Nimbus.app"
 ```
 
-For Intel Macs, replace `arm64` in the download URL with `x64`. The first release is published after the `v1.0.0` tag's macOS build finishes. You can move the app from `~/Applications` to `/Applications` in Finder if preferred.
+For Intel Macs, replace `--arm64` with `--x64` and `arm64` in the ZIP name with `x64`. You can move the app from `~/Applications` to `/Applications` in Finder if preferred.
+
+The repository also has a GitHub Actions workflow that builds downloadable ZIPs on macOS for tagged releases. The initial hosted build was cancelled before runner allocation, so no prebuilt release is available yet.
 
 The downloaded app is not signed or notarized. macOS may require opening it from Finder and confirming **Open** in the security prompt.
 
