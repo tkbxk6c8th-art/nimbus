@@ -1,6 +1,6 @@
 {
   "name": "nimbus",
-  "version": "1.0.0",
+  "version": "1.0.2",
   "type": "module",
   "private": true,
   "description": "Nimbus night-glass desktop app",
@@ -46,7 +46,9 @@
     ],
     "mac": {
       "category": "public.app-category.productivity",
-      "target": ["zip"]
+      "target": [
+        "zip"
+      ]
     },
     "artifactName": "Nimbus-${version}-${arch}.${ext}"
   }

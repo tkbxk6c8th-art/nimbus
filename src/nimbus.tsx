@@ -179,7 +179,7 @@ export function App() {
 
   const menu: Array<["macro" | "nimbus" | "settings" | "files", string]> = [
     ["macro", "⌨  Macro"],
-    ["nimbus", "✦  Nimbus"],
+    ["nimbus", "✦  AI"],
     ["files", "▱  Delete files"],
     ...(unlocked ? [["settings", "⚙  Settings"] as ["settings", string]] : [])
   ];

@@ -1,9 +1,15 @@
-const { app, BrowserWindow, dialog, ipcMain, shell } = require("electron");
+const { app, BrowserWindow, dialog, ipcMain, net, protocol, shell } = require("electron");
 const fs = require("node:fs/promises");
 const path = require("node:path");
+const { pathToFileURL } = require("node:url");
 const { inspectDroppedFiles, permanentlyDeleteFiles } = require("./file-cleanup.cjs");
 
+const DIST_DIR = path.resolve(__dirname, "../dist");
 let mainWindow;
+
+protocol.registerSchemesAsPrivileged([
+  { scheme: "nimbus", privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true } }
+]);
 
 function createWindow() {
   mainWindow = new BrowserWindow({
@@ -23,7 +29,10 @@ function createWindow() {
   });
 
   mainWindow.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
-  mainWindow.loadFile(path.join(__dirname, "../dist/index.html"));
+  mainWindow.webContents.on("will-navigate", (event, url) => {
+    if (!url.startsWith("nimbus://app/")) event.preventDefault();
+  });
+  mainWindow.loadURL("nimbus://app/index.html");
 }
 
 ipcMain.on("files:delete-dropped", (event, paths) => {
@@ -138,6 +147,19 @@ ipcMain.handle("app:uninstall", async (event) => {
 });
 
 app.whenReady().then(() => {
+  protocol.handle("nimbus", (request) => {
+    let requestPath;
+    try {
+      requestPath = decodeURIComponent(new URL(request.url).pathname);
+    } catch {
+      return new Response("Invalid path", { status: 400 });
+    }
+    const filePath = path.resolve(DIST_DIR, `.${requestPath}`);
+    if (!filePath.startsWith(`${DIST_DIR}${path.sep}`)) {
+      return new Response("Not found", { status: 404 });
+    }
+    return net.fetch(pathToFileURL(filePath).toString());
+  });
   createWindow();
   app.on("activate", () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
