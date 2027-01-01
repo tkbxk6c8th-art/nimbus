@@ -14,7 +14,7 @@ git clone https://github.com/tkbxk6c8th-art/nimbus.git && cd nimbus && npm ci &&
 
 For Intel Macs, replace `--arm64` with `--x64` and `arm64` in the ZIP name with `x64`. You can move the app from `~/Applications` to `/Applications` in Finder if preferred.
 
-The repository also has a GitHub Actions workflow that builds downloadable ZIPs on macOS for tagged releases. The initial hosted build was cancelled before runner allocation, so no prebuilt release is available yet.
+The repository's GitHub Actions workflow builds downloadable ZIPs on macOS for tagged releases. The first release will appear under GitHub Releases after that workflow completes.
 
 The downloaded app is not signed or notarized. macOS may require opening it from Finder and confirming **Open** in the security prompt.
 

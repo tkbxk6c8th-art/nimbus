@@ -10,7 +10,7 @@
     "build": "tsc -b && vite build",
     "start": "electron .",
     "test": "node --test electron/*.test.cjs",
-    "dist": "npm run build && electron-builder --mac zip"
+    "dist": "npm run build && electron-builder --mac zip --publish never"
   },
   "dependencies": {
     "@vitejs/plugin-react": "^5.0.0",
