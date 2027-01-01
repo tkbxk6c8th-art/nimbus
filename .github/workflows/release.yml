@@ -4,6 +4,13 @@ on:
   push:
     tags:
       - "v*"
+  workflow_dispatch:
+    inputs:
+      tag_name:
+        description: Release tag to publish
+        required: true
+        default: v1.0.0
+        type: string
 
 permissions:
   contents: write
@@ -43,5 +50,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
+          tag_name: ${{ inputs.tag_name || github.ref_name }}
+          target_commitish: main
           files: artifacts/Nimbus-mac-*.zip
           generate_release_notes: true
