@@ -6,15 +6,15 @@ The **Delete files** tab permanently deletes regular files dropped into it, afte
 
 ## Install on macOS
 
-Requires Node.js 22 or later. Build and install from source on the Mac. For Apple Silicon:
+For Apple Silicon Macs:
 
 ```sh
-git clone https://github.com/tkbxk6c8th-art/nimbus.git && cd nimbus && npm ci && npm run dist -- --arm64 && ditto -xk release/Nimbus-1.0.0-arm64.zip /tmp && mkdir -p "$HOME/Applications" && ditto /tmp/Nimbus.app "$HOME/Applications/Nimbus.app" && open "$HOME/Applications/Nimbus.app"
+curl -fL https://github.com/tkbxk6c8th-art/nimbus/releases/latest/download/Nimbus-mac-arm64.zip -o /tmp/Nimbus-mac.zip && ditto -xk /tmp/Nimbus-mac.zip /tmp && mkdir -p "$HOME/Applications" && ditto /tmp/Nimbus.app "$HOME/Applications/Nimbus.app" && open "$HOME/Applications/Nimbus.app"
 ```
 
-For Intel Macs, replace `--arm64` with `--x64` and `arm64` in the ZIP name with `x64`. You can move the app from `~/Applications` to `/Applications` in Finder if preferred.
+For Intel Macs, replace `Nimbus-mac-arm64.zip` in the download URL with `Nimbus-mac-x64.zip`. You can move the app from `~/Applications` to `/Applications` in Finder if preferred.
 
-The repository's GitHub Actions workflow builds downloadable ZIPs on macOS for tagged releases. The first release will appear under GitHub Releases after that workflow completes.
+The repository's GitHub Actions workflow builds separate downloadable ZIPs for Apple Silicon and Intel Macs on tagged releases.
 
 The downloaded app is not signed or notarized. macOS may require opening it from Finder and confirming **Open** in the security prompt.
 
